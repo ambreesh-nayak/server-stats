@@ -1,34 +1,46 @@
+#!/usr/bin/env bash
+# server-stats.sh - quick health snapshot of a Linux server.
+set -u
 
----
+section() { printf '\n== %s ==\n' "$1"; }
 
-## **🔹 Step 5 — Paste It in Roadmap.sh and Submit**
+# Prints "idle total" CPU ticks from /proc/stat.
+read_cpu() {
+  awk '/^cpu /{idle=$5+$6; total=0; for (i=2; i<=9; i++) total+=$i; print idle, total}' /proc/stat
+}
 
-In the popup:
+section "System"
+( . /etc/os-release 2>/dev/null && echo "OS:     ${PRETTY_NAME:-unknown}" )
+echo "Uptime: $(uptime -p 2>/dev/null || echo unknown)"
+echo "Load:   $(cut -d' ' -f1-3 /proc/loadavg)"
 
-Paste your repo URL.
+section "CPU usage (1 second sample)"
+read -r idle1 total1 < <(read_cpu)
+sleep 1
+read -r idle2 total2 < <(read_cpu)
+awk -v i=$((idle2 - idle1)) -v t=$((total2 - total1)) \
+  'BEGIN { printf "%.1f%%\n", (t ? 100 * (t - i) / t : 0) }'
 
-Click **Verify and Submit**.
+section "Memory"
+free -h
+free | awk '/^Mem:/ { printf "Used: %.1f%%\n", $3 / $2 * 100 }'
 
-It will turn green ✔ if:
+section "Disk (all real filesystems)"
+df -h --total -x tmpfs -x devtmpfs 2>/dev/null |
+  awk '/^total/ { print "Used: " $3 ", Free: " $4 " (" $5 " used)" }'
 
-- Repo is public  
-- README.md exists  
-- README contains the project URL  
-  `https://roadmap.sh/projects/server-stats`
+section "Top 5 processes by CPU"
+ps -eo pid,user,%cpu,%mem,comm --sort=-%cpu | head -n 6
 
----
+section "Top 5 processes by memory"
+ps -eo pid,user,%cpu,%mem,comm --sort=-%mem | head -n 6
 
-# 🎉 DONE! Your solution will be submitted!
+section "Logged-in users"
+who
 
----
-
-# Want me to create a **complete GitHub-ready README.md** + **final server-stats.sh script** for you?
-
-Just say **“yes create full project”** and I’ll generate:
-
-- ✔ Final production-ready shell script  
-- ✔ README.md  
-- ✔ Folder structure  
-- ✔ GitHub commands to push it  
-
-Ready to submit instantly.
+section "Failed SSH password attempts"
+if [ -r /var/log/auth.log ]; then
+  grep -c "Failed password" /var/log/auth.log
+else
+  echo "/var/log/auth.log is not readable (try sudo, or journalctl -u ssh)"
+fi
