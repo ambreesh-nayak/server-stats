@@ -1,20 +1,24 @@
-# Server Stats Script
+# server-stats
 
-This is my solution for the Server Stats project from roadmap.sh.
+A Bash script that prints a health snapshot of a Linux server, for a first look during troubleshooting.
 
-The script prints:
+## What it reports
 
-- CPU usage  
-- Memory usage  
-- Disk usage  
-- Top processes by CPU  
-- Top processes by Memory  
+| Area | Detail |
+|---|---|
+| System | OS, uptime, load average |
+| CPU | Usage over a 1 second sample from `/proc/stat` |
+| Memory and disk | Used, free and percentage used |
+| Processes | Top 5 by CPU and top 5 by memory |
+| Security signals | Logged-in users, failed SSH password attempts |
 
-## Project Link
-https://roadmap.sh/projects/server-stats
-
-## How to Run
+## Run it
 
 ```bash
 chmod +x server-stats.sh
-./server-stats.sh
+./server-stats.sh        # use sudo to read the SSH auth log
+```
+
+Needs Bash, `procps` and GNU coreutils, which most Linux distributions include.
+
+Built for the [roadmap.sh Server Stats project](https://roadmap.sh/projects/server-stats).
